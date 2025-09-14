@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Konversi Teks → Tabel Futuristik</title>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri&display=swap" rel="stylesheet">
+  <style>
+    :root { --gap: 16px; --fg: #e6f7ff; --muted:#aab9c6; --bg: #0d1117; --panel:#161b22; --border: rgba(255,255,255,0.08); --glow1:#00f2fe; --glow2:#4facfe; }
+
+    *{box-sizing:border-box}
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", sans-serif; margin: 0; padding: 24px; background: var(--bg); color: var(--fg); }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    h1 { font-size: 28px; margin: 0 0 16px; font-weight: 800; background: linear-gradient(90deg,var(--glow1),var(--glow2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    p { margin: 6px 0 18px; color: var(--muted); }
+
+    .toolbar { display:grid; grid-template-columns: 1.3fr .7fr; gap: var(--gap); }
+
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 16px; box-shadow: 0 0 24px color-mix(in oklab, var(--glow1) 20%, transparent); }
+
+    .label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .06em; }
+
+    textarea { width: 100%; min-height: 240px; padding: 14px; border-radius: 14px; border: 1px solid var(--border); outline: none; font-size: 15px; resize: vertical; background: color-mix(in oklab, var(--panel) 92%, black); color: inherit; }
+
+    .btns { display:flex; flex-wrap:wrap; gap: 10px; margin-top: 12px; }
+    button { cursor: pointer; border: none; background: linear-gradient(135deg,var(--glow1),var(--glow2)); padding: 10px 16px; border-radius: 12px; font-weight: 700; color: #fff; letter-spacing: .3px; transition: transform .25s, box-shadow .25s; }
+    button:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 10px 24px color-mix(in oklab, var(--glow1) 35%, transparent); }
+    .btn-ghost { background: transparent; border:1px solid var(--border); color: inherit; }
+
+    .error { color: #ff4d6d; margin-top: 8px; display: none; font-weight: 600; }
+
+    .table-wrap { margin-top: 20px; overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; max-width: 820px; background: var(--panel); border-radius: 16px; overflow: hidden; box-shadow: 0 0 22px color-mix(in oklab, var(--glow1) 15%, transparent), inset 0 0 10px color-mix(in oklab, var(--glow2) 22%, transparent); }
+    td { border: 1px solid var(--border); padding: 16px; font-size: 16px; text-align: center; color: inherit; position: relative; }
+    td:hover { background: color-mix(in oklab, var(--glow2) 15%, transparent); }
+    tr:nth-child(odd) td { background: color-mix(in oklab, var(--panel) 90%, black); }
+
+    .arabic { font-family: 'Amiri', serif; font-size: 18px; direction: rtl; }
+
+    .hint { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+    .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.9); background: var(--panel); color: var(--fg); padding: 20px 28px; border-radius: 16px; font-size: 18px; font-weight: 700; box-shadow: 0 4px 24px rgba(0,0,0,.5); opacity: 0; transition: all .4s ease; pointer-events: none; z-index: 9999; }
+    .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    .doa, .copyright {
+      text-align: center;
+      margin-top: 14px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .doa { font-weight: 600; font-size: 15px; }
+    .copyright { font-size: 13px; opacity: .8; }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <h1>Konversi Teks → Tabel Futuristik</h1>
+    <p>Masukkan teks berbaris. Dibentuk jadi tabel 3 kolom: baris pertama di kanan, baris kedua di kiri, tengah selalu kosong. Teks Arab otomatis memakai font <b>Amiri</b>.</p>
+
+    <div class="toolbar">
+      <div class="card">
+        <div class="label">Masukan</div>
+        <textarea id="input" placeholder="ketik disini"></textarea>
+        <div class="btns">
+          <button id="convert">Buat Tabel</button>
+          <button id="fillSample" class="btn-ghost">Pakai Contoh</button>
+          <button id="clear" class="btn-ghost">Bersihkan</button>
+          <button id="copy" class="btn-ghost">Copy Hasil</button>
+        </div>
+        <div class="hint">Baris kosong diabaikan. Output otomatis 3 kolom.</div>
+        <div id="error" class="error">Masukkan minimal 2 baris teks.</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Hasil</div>
+        <div class="table-wrap" id="output"></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="doa">Manfaatkan dan semaikan doa pada founder Afhimna, segenap masyayekh, keluarga dan orang terdekatnya</p>
+  <p class="doa">🙏🏻😎🙏🏻</p>
+  <p class="copyright">© 2025 Afhimna Corp. All Rights Reserved.</p>
+
+  <div id="toast" class="toast">Hasil sudah dicopy!</div>
+
+  <script>
+    const input = document.getElementById('input');
+    const output = document.getElementById('output');
+    const btn = document.getElementById('convert');
+    const btnSample = document.getElementById('fillSample');
+    const btnClear = document.getElementById('clear');
+    const btnCopy = document.getElementById('copy');
+    const err = document.getElementById('error');
+    const toast = document.getElementById('toast');
+
+    function isArabic(text) { return /[\u0600-\u06FF]/.test(text); }
+
+    function makeTable(lines) {
+      const table = document.createElement('table');
+      for (let i = 0; i < lines.length; i += 2) {
+        const left = lines[i+1] || '';
+        const right = lines[i] || '';
+        const tr = document.createElement('tr');
+
+        const tdLeft = document.createElement('td');
+        tdLeft.textContent = left;
+        if (isArabic(left)) tdLeft.classList.add('arabic');
+
+        const tdMid = document.createElement('td');
+
+        const tdRight = document.createElement('td');
+        tdRight.textContent = right;
+        if (isArabic(right)) tdRight.classList.add('arabic');
+
+        tr.appendChild(tdLeft);
+        tr.appendChild(tdMid);
+        tr.appendChild(tdRight);
+        table.appendChild(tr);
+      }
+      return table;
+    }
+
+    function getLines(){
+      return input.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    }
+
+    function convert(){
+      err.style.display = 'none';
+      output.innerHTML = '';
+      const lines = getLines();
+      if (lines.length < 2){ err.style.display = 'block'; return; }
+      const table = makeTable(lines);
+      output.appendChild(table);
+    }
+
+    function showToast(){
+      toast.classList.add('show');
+      setTimeout(()=>toast.classList.remove('show'), 2000);
+    }
+
+    btn.addEventListener('click', convert);
+    btnSample.addEventListener('click', () => {
+      input.value = [
+        'مولاي صل وسلم دائما أبدا','على حبيبك خير الخلق كلهم',
+      ].join('\n');
+      convert();
+    });
+    btnClear.addEventListener('click', () => { input.value = ''; output.innerHTML = ''; err.style.display = 'none'; });
+    btnCopy.addEventListener('click', () => {
+      if (!output.innerHTML.trim()) return;
+      navigator.clipboard.writeText(output.innerHTML).then(showToast);
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      btnSample.click();
+    });
+  </script>
+</body>
+</html>
